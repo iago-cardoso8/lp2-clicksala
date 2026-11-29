@@ -3,6 +3,9 @@ import request from 'supertest';
 import app from '../../src/app.js';
 import { createToken } from '../../src/utils/token.js';
 
+// Esta suite usa Supertest sobre o app Express: nao abre porta nem chama app.listen.
+// Os models sao substituidos por mocks para testar autenticacao, validacao, rotas,
+// autorizacao e respostas HTTP sem depender de banco ou dados persistidos.
 const models = vi.hoisted(() => ({
   read: vi.fn(),
   getSalas: vi.fn(),
@@ -22,6 +25,7 @@ vi.mock('../../src/services/emailService.js', () => ({
   sendWelcomeEmail: vi.fn(),
 }));
 
+// Cada id recebe um JWT proprio, permitindo verificar isolamento entre usuarios.
 const tokenFor = (id: number) => createToken({
   sub: String(id),
   nome: `User ${id}`,
@@ -29,6 +33,7 @@ const tokenFor = (id: number) => createToken({
 });
 
 function nextWeekday() {
+  // Gera uma data futura que nao seja domingo para o teste nao depender da data real.
   const date = new Date();
   date.setDate(date.getDate() + 2);
   while (date.getDay() === 0) date.setDate(date.getDate() + 1);
@@ -49,6 +54,7 @@ const validRequest = () => ({
 
 describe('solicitacoes API routes', () => {
   beforeEach(() => {
+    // Reseta todas as chamadas e prepara um conjunto determinista antes de cada caso.
     vi.clearAllMocks();
     models.getSalas.mockResolvedValue([{ id: 2, nome: 'SALA 2', bloco: 'UA1' }]);
     models.readApprovedForRoom.mockResolvedValue([]);
@@ -64,6 +70,8 @@ describe('solicitacoes API routes', () => {
     models.remove.mockResolvedValue(true);
   });
 
+  // Cria uma solicitacao com o usuario autenticado e confirma que a listagem consulta
+  // registros pertencentes a esse usuario.
   it('creates a request and lists only the authenticated user requests', async () => {
     const body = validRequest();
     const created = await request(app).post('/solicitacoes').set('Authorization', `Bearer ${tokenFor(1)}`).send(body);
@@ -74,6 +82,7 @@ describe('solicitacoes API routes', () => {
     expect(models.read).toHaveBeenCalledWith(undefined, undefined, 1);
   });
 
+  // Verifica uma consulta publica de salas, uma query valida de ocupacao e uma query invalida.
   it('serves rooms and validates the room-availability query', async () => {
     await request(app).get('/solicitacoes/salas').expect(200).expect([{ id: 2, nome: 'SALA 2', bloco: 'UA1' }]);
     const date = nextWeekday();
@@ -88,6 +97,7 @@ describe('solicitacoes API routes', () => {
       .expect(400);
   });
 
+  // Testa resolucao de nome de sala e o retorno 404 quando nenhum sala corresponde.
   it('accepts a room name and returns not found for an unknown room', async () => {
     const { cod_sala: _codSala, ...body } = validRequest();
     const created = await request(app)
@@ -101,6 +111,7 @@ describe('solicitacoes API routes', () => {
     await request(app).post('/solicitacoes').set('Authorization', `Bearer ${tokenFor(1)}`).send(validRequest()).expect(404);
   });
 
+  // Regra critica de autorizacao: o proprietario recebe 200, mas outro usuario recebe 404.
   it('returns the owned record and hides another user record as not found', async () => {
     const key = validRequest();
     const path = pathFor(key);
@@ -108,6 +119,7 @@ describe('solicitacoes API routes', () => {
     await request(app).get(path).set('Authorization', `Bearer ${tokenFor(2)}`).expect(404);
   });
 
+  // Testa os fluxos PUT e DELETE e confirma que o owner id fica associado ao model.
   it('updates and deletes a pending request for its owner', async () => {
     const key = validRequest();
     const path = pathFor(key);
@@ -122,6 +134,7 @@ describe('solicitacoes API routes', () => {
     expect(models.remove).toHaveBeenCalledWith(2, key.data, key.hora, 1);
   });
 
+  // Reune os erros basicos: entrada invalida 400, ausencia de token 401 e inexistencia 404.
   it('returns 400 for invalid input, 401 without auth, and 404 for a missing owned record', async () => {
     await request(app).post('/solicitacoes').send(validRequest()).expect(401);
     await request(app).post('/solicitacoes').set('Authorization', `Bearer ${tokenFor(1)}`).send({ ...validRequest(), hora: '' }).expect(400);
@@ -133,16 +146,19 @@ describe('solicitacoes API routes', () => {
       .expect(404);
   });
 
+  // Regra critica de conflito: uma reserva aprovada bloqueia novo registro no mesmo slot.
   it('returns 409 when an approved booking already occupies the requested slot', async () => {
     models.hasApproved.mockResolvedValue(true);
     await request(app).post('/solicitacoes').set('Authorization', `Bearer ${tokenFor(1)}`).send(validRequest()).expect(409);
     expect(models.create).not.toHaveBeenCalled();
   });
 
+  // Confirma que filtros incompletos nao chegam ao model e retornam erro de validacao.
   it('returns 400 when search filters are incomplete', async () => {
     await request(app).get('/solicitacoes?field=status').set('Authorization', `Bearer ${tokenFor(1)}`).expect(400);
   });
 
+  // Confirma a resposta 404 quando o PUT aponta para um registro inexistente.
   it('returns 404 when an update targets a request that does not exist', async () => {
     const key = validRequest();
     models.update.mockRejectedValueOnce(new Error('Solicitação não encontrada'));
