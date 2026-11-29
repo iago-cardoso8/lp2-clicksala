@@ -249,27 +249,26 @@ export async function readAll(filters: { status?: string; data?: string; hora?: 
   return filtered.map(({ usuario, ...rest }) => ({ ...normalizeSolicitacao(rest), usuario }));
 }
 
-export async function updateStatusAdmin(cod_sala: number | string, data: string, hora: string, id: number, status: string) {
+export async function updateStatusAdmin(id: number, status: string) {
   return prisma.$transaction(async (transaction) => {
-    const where = {
-      id,
-      cod_sala: Number(cod_sala),
-      data,
-      hora,
-      status: 'Pendente',
-    };
-    const solicitacao = await transaction.solicitacao.findFirst({ where });
+    const solicitacao = await transaction.solicitacao.findFirst({
+      where: { id, status: 'Pendente' },
+    });
 
     if (!solicitacao) {
       throw new Error('Solicitação pendente não encontrada');
     }
 
+    const booking = {
+      cod_sala: solicitacao.cod_sala,
+      data: solicitacao.data,
+      hora: solicitacao.hora,
+    };
+
     if (status === 'Aprovado') {
       const approved = await transaction.solicitacao.findFirst({
         where: {
-          cod_sala: Number(cod_sala),
-          data,
-          hora,
+          ...booking,
           status: 'Aprovado',
           id: { not: id },
         },
@@ -281,9 +280,7 @@ export async function updateStatusAdmin(cod_sala: number | string, data: string,
 
       const conflictingPending = await transaction.solicitacao.findMany({
         where: {
-          cod_sala: Number(cod_sala),
-          data,
-          hora,
+          ...booking,
           status: 'Pendente',
           id: { not: id },
         },
@@ -292,9 +289,7 @@ export async function updateStatusAdmin(cod_sala: number | string, data: string,
 
       await transaction.solicitacao.updateMany({
         where: {
-          cod_sala: Number(cod_sala),
-          data,
-          hora,
+          ...booking,
           status: 'Pendente',
           id: { not: id },
         },

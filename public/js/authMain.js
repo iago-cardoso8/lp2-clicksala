@@ -86,7 +86,13 @@ function bindAuthForms() {
 
 async function handleLogin(event) {
   event.preventDefault();
-  clearFormValidity(event.currentTarget);
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const originalButtonText = submitButton.textContent;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Entrando...';
+  form.setAttribute('aria-busy', 'true');
+  clearFormValidity(form);
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value.trim();
   const tipo = document.getElementById('login-tipo').value;
@@ -97,7 +103,11 @@ async function handleLogin(event) {
     updateAuthDisplay();
     await loadApp();
   } catch (error) {
-    showApiErrors(event.currentTarget, error);
+    showApiErrors(form, error);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = originalButtonText;
+    form.removeAttribute('aria-busy');
   }
 }
 

@@ -28,9 +28,9 @@ export async function listAll(req: Request, res: Response, next: NextFunction) {
 
 export async function decide(req: Request, res: Response, next: NextFunction) {
   try {
-    const { cod_sala, data, hora } = req.params as unknown as { cod_sala: number; data: string; hora: string };
-    const { id, status } = req.body;
-    const result = await solicitacoesModel.updateStatusAdmin(cod_sala, data, hora, id, status);
+    const { id } = req.params as unknown as { id: number };
+    const { status } = req.body;
+    const result = await solicitacoesModel.updateStatusAdmin(id, status);
     const { solicitacao } = result;
     const sala = `${solicitacao.sala.nome} - ${solicitacao.sala.bloco}`;
     void sendRequestDecisionEmail(

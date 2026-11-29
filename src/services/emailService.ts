@@ -51,6 +51,10 @@ function paragraph(text: string) {
 }
 
 async function sendEmail(to: string, subject: string, text: string, html: string) {
+  if (process.env.NODE_ENV === 'test' || process.env.EMAIL_ENABLED === 'false') {
+    return { messageId: 'email-disabled', previewUrl: null };
+  }
+
   const transporter = await getTransporter();
   const emailConfig = getEmailConfig();
   const info = await transporter.sendMail({ from: emailConfig.from, to, subject, text, html });

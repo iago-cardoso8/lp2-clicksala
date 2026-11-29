@@ -137,7 +137,10 @@ export const adminListSchema = z.object({
   nome: z.string().trim().max(100, 'Nome não pode ter mais de 100 caracteres.').optional(),
 }).strict();
 
-export const adminDecisionSchema = z.object({
+export const solicitacaoIdParamsSchema = z.object({
   id: z.coerce.number().int().positive('Solicitação inválida.'),
+}).strict();
+
+export const adminDecisionSchema = z.object({
   status: z.enum(['Aprovado', 'Rejeitado'], { message: 'Status inválido.' }),
 }).strict();

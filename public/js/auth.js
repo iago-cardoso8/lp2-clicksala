@@ -28,12 +28,24 @@ export function createAuthHeaders() {
 }
 
 export async function login(email, password, tipo = 'user') {
-  const res = await fetch(`${API_BASE}/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, tipo }),
-    credentials: 'same-origin',
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, tipo }),
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      throw new Error('O servidor demorou para responder. Tente novamente.');
+    }
+    if (error instanceof TypeError) {
+      throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    }
+    throw error;
+  }
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => null);

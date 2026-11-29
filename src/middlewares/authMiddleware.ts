@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyToken } from '../utils/token.js';
+import { extractAuthToken } from '../utils/authToken.js';
 import HttpError from '../errors/HttpError.js';
 
 /**
@@ -8,12 +9,7 @@ import HttpError from '../errors/HttpError.js';
  */
 export default function authMiddleware(req: Request, res: Response, next: NextFunction) {
   try {
-    const authHeader = req.headers.authorization;
-    const cookieToken = req.headers.cookie
-      ?.match(/(?:^|;\s*)clicksala_token=([^;]+)/)?.[1];
-    const token = authHeader?.startsWith('Bearer ')
-      ? authHeader.slice('Bearer '.length)
-      : cookieToken ? decodeURIComponent(cookieToken) : undefined;
+    const token = extractAuthToken(req.headers.authorization, req.headers.cookie);
 
     if (!token) {
       throw new HttpError(401, 'Token de autenticação não fornecido.');

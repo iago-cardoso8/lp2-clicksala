@@ -3,3 +3,6 @@ src/database/db.sqlite
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+coverage/
+playwright-report/
+test-results/

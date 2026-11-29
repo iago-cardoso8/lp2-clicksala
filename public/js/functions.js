@@ -215,7 +215,7 @@ function criarLinhaAdmin(item, passada = false) {
     Aprovado: 'status-aprovado',
     Rejeitado: 'status-rejeitado',
   }[item.status] || 'status-cancelado';
-  const dados = `data-id="${escapeHtml(item.id)}" data-cod-sala="${escapeHtml(item.cod_sala)}" data-data="${escapeHtml(item.data)}" data-hora="${escapeHtml(item.hora)}"`;
+  const dados = `data-id="${escapeHtml(item.id)}"`;
   const acoes = item.status === 'Pendente'
     ? `<button class="btn btn-solicitar" data-decisao="Aprovado" ${dados}>Aprovar</button>
        <button class="btn btn-danger" data-decisao="Rejeitado" ${dados}>Rejeitar</button>`
@@ -300,13 +300,12 @@ function limparBuscaAdmin() {
   carregarAdmin();
 }
 
-async function decidirSolicitacao(id, cod_sala, data, hora, status) {
+async function decidirSolicitacao(id, status) {
   try {
-    const url = `/admin/solicitacoes/${encodeURIComponent(cod_sala)}/${encodeURIComponent(data)}/${encodeURIComponent(hora)}`;
-    const res = await fetch(url, {
+    const res = await fetch(`/admin/solicitacoes/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...createAuthHeaders() },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ status }),
     });
 
     if (!res.ok) {
@@ -688,7 +687,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelector("#tabela-admin").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-decisao]");
     if (!btn) return;
-    decidirSolicitacao(btn.dataset.id, btn.dataset.codSala, btn.dataset.data, btn.dataset.hora, btn.dataset.decisao);
+    decidirSolicitacao(btn.dataset.id, btn.dataset.decisao);
   });
   document.getElementById('form-busca-admin').addEventListener('submit', buscarAdmin);
   document.getElementById('limpar-busca-admin').addEventListener('click', limparBuscaAdmin);

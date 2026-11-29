@@ -51,6 +51,11 @@ export async function getByKey(req: Request, res: Response, next: NextFunction) 
     const solicitacao = await solicitacoesModel.readByKey(cod_sala, data, hora, userId);
     res.json(solicitacao);
   } catch (error) {
+    if (error instanceof Error && error.message === 'Solicitação não encontrada') {
+      next(new HttpError(404, 'Solicitação não encontrada.'));
+      return;
+    }
+
     next(error);
   }
 }

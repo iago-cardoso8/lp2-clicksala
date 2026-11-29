@@ -18,13 +18,13 @@
       <div class="sidebar-header">
         <i class="fas fa-bars"></i> <span class="text">Menu</span>
       </div>
-      <a class="menu-item" id="menu-ver-salas" data-screen="ver-salas">
+      <a href="#" class="menu-item" id="menu-ver-salas" data-screen="ver-salas">
         <i class="fas fa-eye"></i> <span class="text">Ver Salas</span>
       </a>
-      <a class="menu-item" id="menu-solicitar" data-screen="solicitar">
+      <a href="#" class="menu-item" id="menu-solicitar" data-screen="solicitar">
         <i class="fas fa-plus-circle"></i> <span class="text">Solicitar</span>
       </a>
-      <a class="menu-item" id="menu-minhas-salas" data-screen="minhas-salas">
+      <a href="#" class="menu-item" id="menu-minhas-salas" data-screen="minhas-salas">
         <i class="fas fa-calendar-check"></i>
         <span class="text">Minhas Salas</span>
       </a>
@@ -32,10 +32,10 @@
         <div class="admin-menu-heading">
           <i class="fas fa-user-shield"></i> <span class="text">Administração</span>
         </div>
-        <a class="menu-item admin-subitem" id="menu-admin-solicitacoes" data-screen="admin-solicitacoes">
+        <a href="#" class="menu-item admin-subitem" id="menu-admin-solicitacoes" data-screen="admin-solicitacoes">
           <i class="fas fa-clipboard-check"></i> <span class="text">Avaliar solicitações</span>
         </a>
-        <a class="menu-item admin-subitem" id="menu-admin-salas" data-screen="admin-salas">
+        <a href="#" class="menu-item admin-subitem" id="menu-admin-salas" data-screen="admin-salas">
           <i class="fas fa-door-open"></i> <span class="text">Cadastro de salas</span>
         </a>
       </div>
@@ -155,25 +155,25 @@
             <div class="form-header request-header">Solicitar sala</div>
             <form id="form-solicitacao">
               <div class="form-group">
-                <label>Escolher sala: *</label>
+                <label for="campo-sala">Escolher sala: *</label>
                 <select id="campo-sala" required>
                   <option value="">Selecione...</option>
                 </select>
               </div>
               <div class="form-row request-row">
                 <div class="form-group">
-                  <label>Data: *</label
+                  <label for="campo-data">Data: *</label
                   ><input type="date" id="campo-data" required />
                 </div>
                 <div class="form-group">
-                  <label>Horário: *</label
+                  <label for="campo-hora">Horário: *</label
                   ><select id="campo-hora" required disabled>
                     <option value="">Selecione sala e data primeiro...</option>
                   </select>
                 </div>
               </div>
               <div class="form-group">
-                <label>Finalidade:</label>
+                <label for="campo-finalidade">Finalidade:</label>
                 <textarea
                   id="campo-finalidade"
                   maxlength="800"
