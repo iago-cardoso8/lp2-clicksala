@@ -83,8 +83,17 @@ Content-Type: application/json
 ### 4. ROTA PROTEGIDA SEM AUTENTICAÇÃO
 ### ============================================
 
+# O REST Client mantém o cookie HttpOnly recebido no login, mesmo sem Authorization.
+# Faça logout para removê-lo e testar realmente uma requisição não autenticada.
+POST {{server}}/auth/logout
+Content-Type: application/json
+
+{}
+
+###
+
 # Esperado: 401 Unauthorized.
-# Esta requisição não envia o header Authorization.
+# Esta requisição não envia Authorization nem cookie de sessão.
 GET {{server}}/solicitacoes
 
 ### ============================================
@@ -259,6 +268,83 @@ Authorization: Bearer {{loginAdmin.response.body.token}}
 {
   "status": "Aprovado"
 }
+
+### ============================================
+### UPLOAD DE IMAGEM DO USUÁRIO
+### ============================================
+
+# Os exemplos usam a imagem PNG já versionada em public/img/logo.png.
+# Substitua o caminho na parte do arquivo se quiser testar outra imagem.
+
+# Limpe o cookie HttpOnly que o REST Client pode ter guardado após o login.
+POST {{server}}/auth/logout
+Content-Type: application/json
+
+{}
+
+### Sem autenticação: deve responder 401 antes de processar o arquivo
+POST {{server}}/api/users/image
+Content-Type: multipart/form-data; boundary=----ClickSalaUploadBoundary
+
+------ClickSalaUploadBoundary
+Content-Disposition: form-data; name="image"; filename="foto.png"
+Content-Type: image/png
+
+< ./public/img/logo.png
+------ClickSalaUploadBoundary--
+
+### Enviar foto (esperado: 201 com publicUrl)
+# @name uploadProfileImage
+POST {{server}}/api/users/image
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----ClickSalaUploadBoundary
+
+------ClickSalaUploadBoundary
+Content-Disposition: form-data; name="image"; filename="foto.png"
+Content-Type: image/png
+
+< ./public/img/logo.png
+------ClickSalaUploadBoundary--
+
+### Acessar a foto enviada pelo publicUrl (esperado: 200)
+GET {{server}}{{uploadProfileImage.response.body.$.publicUrl}}
+
+### Atualizar a foto (esperado: 201 com novo publicUrl)
+PUT {{server}}/api/users/image
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----ClickSalaUploadBoundary
+
+------ClickSalaUploadBoundary
+Content-Disposition: form-data; name="image"; filename="foto-atualizada.png"
+Content-Type: image/png
+
+< ./public/img/logo.png
+------ClickSalaUploadBoundary--
+
+### MIME não permitido (esperado: 400)
+POST {{server}}/api/users/image
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----ClickSalaUploadBoundary
+
+------ClickSalaUploadBoundary
+Content-Disposition: form-data; name="image"; filename="arquivo.txt"
+Content-Type: text/plain
+
+< ./public/index.html
+------ClickSalaUploadBoundary--
+
+### Arquivo acima de 2 MiB (esperado: 400)
+# Crie ./fixtures/foto-maior-que-2mb.png com mais de 2 MiB para executar este caso.
+POST {{server}}/api/users/image
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----ClickSalaUploadBoundary
+
+------ClickSalaUploadBoundary
+Content-Disposition: form-data; name="image"; filename="foto-grande.png"
+Content-Type: image/png
+
+< ./fixtures/foto-maior-que-2mb.png
+------ClickSalaUploadBoundary--
 
 ### ADMIN: aprovar de novo (esperado: 404, já não está pendente)
 PUT {{server}}/admin/solicitacoes/1/01%2F10%2F2026/14:40%20-%2015:30

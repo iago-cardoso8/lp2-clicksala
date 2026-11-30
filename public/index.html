@@ -47,6 +47,14 @@
           <span class="logo-text">CLICKSala</span>
         </div>
         <div class="user-info" style="display: none; align-items: center; gap: 10px;">
+          <div class="profile-image-control">
+            <img id="profile-image-preview" class="profile-avatar" src="./img/userclick.png" alt="Foto de perfil" />
+            <div class="profile-image-actions">
+              <label for="profile-image-input" class="btn btn-secondary profile-image-picker">Alterar foto</label>
+              <input id="profile-image-input" type="file" accept="image/jpeg,image/png,image/gif" hidden />
+              <button id="btn-save-profile-image" type="button" class="btn btn-solicitar" hidden>Salvar foto</button>
+            </div>
+          </div>
           <span class="username"></span>
           <button id="btn-logout" class="btn btn-secondary" style="padding: 8px 12px;">Logout</button>
         </div>

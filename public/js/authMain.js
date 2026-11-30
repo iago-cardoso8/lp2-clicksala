@@ -1,10 +1,18 @@
 import { showScreen, showToast, carregarTabelaSalas, setMinDateOnForm, atualizarListaMinhasSalas, carregarSalas, carregarMinhasSalas } from './functions.js';
 import { setAuthState, clearAuthState, getAuthState, createAuthHeaders, login, register } from './auth.js';
+import { getProfileImage, uploadProfileImage, validateProfileImage } from './profileImage.js';
 
 const sidebar = document.getElementById('sidebar');
 const topBarUser = document.querySelector('.user-info');
 const usernameLabel = document.querySelector('.username');
 const btnLogout = document.getElementById('btn-logout');
+const profileImagePreview = document.getElementById('profile-image-preview');
+const profileImageInput = document.getElementById('profile-image-input');
+const saveProfileImageButton = document.getElementById('btn-save-profile-image');
+const defaultProfileImage = './img/userclick.png';
+let currentProfileImageUrl = null;
+let profileImagePreviewUrl = null;
+
 function clearFormValidity(form) {
   form.querySelectorAll('input').forEach((input) => input.setCustomValidity(''));
 }
@@ -31,6 +39,9 @@ function updateAuthDisplay() {
   usernameLabel.textContent = user?.nome ?? '';
 
   if (!loggedIn) {
+    clearProfileImageSelection();
+    currentProfileImageUrl = null;
+    profileImagePreview.src = defaultProfileImage;
     showScreen('login');
     return;
   }
@@ -45,10 +56,67 @@ async function loadApp() {
     return;
   }
 
+  try {
+    currentProfileImageUrl = await getProfileImage();
+    profileImagePreview.src = currentProfileImageUrl || defaultProfileImage;
+  } catch (error) {
+    showToast(error.message || 'Não foi possível carregar a foto de perfil.');
+  }
+
   const salas = await carregarSalas();
   carregarTabelaSalas(salas);
   await carregarMinhasSalas();
 }
+
+function clearProfileImageSelection() {
+  if (profileImagePreviewUrl) {
+    URL.revokeObjectURL(profileImagePreviewUrl);
+    profileImagePreviewUrl = null;
+  }
+
+  profileImageInput.value = '';
+  saveProfileImageButton.hidden = true;
+}
+
+profileImageInput.addEventListener('change', () => {
+  const file = profileImageInput.files?.[0];
+  if (!file) return;
+
+  const validationError = validateProfileImage(file);
+  if (validationError) {
+    clearProfileImageSelection();
+    showToast(validationError);
+    return;
+  }
+
+  if (profileImagePreviewUrl) {
+    URL.revokeObjectURL(profileImagePreviewUrl);
+  }
+  profileImagePreviewUrl = URL.createObjectURL(file);
+  profileImagePreview.src = profileImagePreviewUrl;
+  saveProfileImageButton.hidden = false;
+});
+
+saveProfileImageButton.addEventListener('click', async () => {
+  const file = profileImageInput.files?.[0];
+  if (!file) return;
+
+  const originalText = saveProfileImageButton.textContent;
+  saveProfileImageButton.disabled = true;
+  saveProfileImageButton.textContent = 'Enviando...';
+
+  try {
+    currentProfileImageUrl = await uploadProfileImage(file, Boolean(currentProfileImageUrl));
+    profileImagePreview.src = currentProfileImageUrl;
+    clearProfileImageSelection();
+    showToast('Foto de perfil atualizada com sucesso.', 'success');
+  } catch (error) {
+    showToast(error.message || 'Não foi possível enviar a foto de perfil.');
+  } finally {
+    saveProfileImageButton.disabled = false;
+    saveProfileImageButton.textContent = originalText;
+  }
+});
 
 function bindScreenLinks() {
   document.querySelectorAll('.menu-item').forEach((item) => {
